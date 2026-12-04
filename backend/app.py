@@ -3,6 +3,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 from config import Config
 from models import db, User, RTIPost, Comment, RequestedRTI
 from pii import PIIRedactor  # Imported your PII sanitization pipeline
@@ -11,7 +12,7 @@ from flask import send_from_directory
 app = Flask(__name__)
 app.config.from_object(Config)
 
-# Enable CORS globally so your friend's React UI can communicate safely
+# Allow the local React dev server to call the API
 CORS(app, supports_credentials=True, origins=["http://localhost:5173", "http://127.0.0.1:5173"])
 
 # Bind and initialize database variables
@@ -186,6 +187,11 @@ def upload_rti():
     if file.filename == '':
         return jsonify({"error": "Empty file name chosen"}), 400
 
+    # Clean the file name so it can't escape the upload folders (e.g. "../../app.py")
+    safe_name = secure_filename(file.filename)
+    if not safe_name.lower().endswith('.pdf'):
+        return jsonify({"error": "Only PDF files are allowed"}), 400
+
     # Ensure local directories are generated
     vault_folder = os.path.join(app.root_path, 'vault')
     uploads_folder = os.path.join(app.root_path, 'static', 'uploads')
@@ -193,11 +199,11 @@ def upload_rti():
     os.makedirs(uploads_folder, exist_ok=True)
     
     # Save raw original file to the secure vault
-    raw_file_path = os.path.join(vault_folder, file.filename)
+    raw_file_path = os.path.join(vault_folder, safe_name)
     file.save(raw_file_path)
     
     # Define where the scrubbed file will go
-    scrubbed_filename = f"scrubbed_{file.filename}"
+    scrubbed_filename = f"scrubbed_{safe_name}"
     scrubbed_file_path = os.path.join(uploads_folder, scrubbed_filename)
 
     # Run the PDF through physical redaction, which creates the scrubbed file
@@ -210,7 +216,7 @@ def upload_rti():
         department=department,
         state=state,
         pdf_url=f"/api/download/", # Will append ID below after commit
-        original_filename=file.filename,
+        original_filename=safe_name,
         extracted_text=extracted_text,  # Storing the redacted safe text strings
         is_anonymous=is_anon
     )
@@ -289,4 +295,4 @@ def explicit_intent_request():
 
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1', port=5000)
