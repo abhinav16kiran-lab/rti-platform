@@ -24,3 +24,7 @@ instance/
 
 # Environment files
 .env
+# Uploaded RTI files (originals and scrubbed copies) - never commit these
+backend/vault/
+backend/static/uploads/
+backend/.env
