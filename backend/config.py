@@ -1,19 +1,33 @@
 import os
 
+from dotenv import load_dotenv
+
+# Load settings from backend/.env (see .env.example)
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'))
+
+
+def _require(name):
+    value = os.environ.get(name)
+    if not value:
+        raise RuntimeError(
+            f"Missing environment variable {name}. "
+            "Copy backend/.env.example to backend/.env and fill it in."
+        )
+    return value
+
+
 class Config:
-    # Secret key used by Flask for securely signing sessions and cookies
-    SECRET_KEY = os.environ.get('SECRET_KEY') or 'super-secret-dev-key-keep-it-safe'
-    
-    # Define local directory where uploaded PDFs will be saved on your hard drive
+    # Secret key used by Flask for signing sessions and cookies
+    SECRET_KEY = _require('SECRET_KEY')
+
+    # Local directory where uploaded PDFs are saved
     UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'local_pdf_store')
-    
-    # Enforce a strict 16MB file upload limit to protect your server
-    MAX_CONTENT_LENGTH = 16 * 1024 * 1024  
-    
-    # Database Connection URI for PostgreSQL
-    # Syntax: postgresql://[user]:[password]@[host]:[port]/[database_name]
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or \
-        'postgresql://postgres:abhinav@localhost:5432/rti_db'
-        
-    # Disables SQLAlchemy's overhead tracking feature to save system memory
+
+    # 16 MB upload limit
+    MAX_CONTENT_LENGTH = 16 * 1024 * 1024
+
+    # PostgreSQL connection string
+    # Format: postgresql://<user>:<password>@<host>:<port>/<database>
+    SQLALCHEMY_DATABASE_URI = _require('DATABASE_URL')
+
     SQLALCHEMY_TRACK_MODIFICATIONS = False
