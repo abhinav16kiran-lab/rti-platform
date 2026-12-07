@@ -1,4 +1,5 @@
 import os
+import uuid
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
@@ -192,6 +193,9 @@ def upload_rti():
     if not safe_name.lower().endswith('.pdf'):
         return jsonify({"error": "Only PDF files are allowed"}), 400
 
+    # Prefix a random ID so two uploads named e.g. "rti.pdf" don't overwrite each other
+    safe_name = f"{uuid.uuid4().hex[:12]}_{safe_name}"
+
     # Ensure local directories are generated
     vault_folder = os.path.join(app.root_path, 'vault')
     uploads_folder = os.path.join(app.root_path, 'static', 'uploads')
@@ -295,4 +299,8 @@ def explicit_intent_request():
 
 
 if __name__ == '__main__':
-    app.run(debug=os.environ.get('FLASK_DEBUG') == '1', port=5000)
+    app.run(
+        host=os.environ.get('FLASK_HOST', '127.0.0.1'),
+        port=5000,
+        debug=os.environ.get('FLASK_DEBUG') == '1',
+    )

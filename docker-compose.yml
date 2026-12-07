@@ -1,0 +1,46 @@
+# Run the whole app with one command:  docker compose up --build
+# Then open http://localhost:5173
+#
+# This setup is for local development only. Change the passwords and
+# SECRET_KEY before deploying anywhere public.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rti
+      POSTGRES_PASSWORD: rti
+      POSTGRES_DB: rti_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rti -d rti_db"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  backend:
+    build: ./backend
+    environment:
+      SECRET_KEY: dev-only-change-me
+      DATABASE_URL: postgresql://rti:rti@db:5432/rti_db
+    ports:
+      - "5000:5000"
+    volumes:
+      - vault:/app/vault                 # original uploads (private)
+      - uploads:/app/static/uploads      # redacted copies (public)
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  vault:
+  uploads:
