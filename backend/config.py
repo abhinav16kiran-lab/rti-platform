@@ -28,6 +28,10 @@ class Config:
 
     # PostgreSQL connection string
     # Format: postgresql://<user>:<password>@<host>:<port>/<database>
-    SQLALCHEMY_DATABASE_URI = _require('DATABASE_URL')
+    # SQLAlchemy 2.1+ maps plain "postgresql://" to the psycopg3 driver, but we
+    # install psycopg2, so name the driver explicitly.
+    SQLALCHEMY_DATABASE_URI = _require('DATABASE_URL').replace(
+        'postgresql://', 'postgresql+psycopg2://', 1
+    )
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False

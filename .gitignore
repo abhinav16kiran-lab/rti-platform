@@ -28,3 +28,8 @@ instance/
 backend/vault/
 backend/static/uploads/
 backend/.env
+
+# Build output and test caches
+frontend/dist/
+node_modules/
+.pytest_cache/

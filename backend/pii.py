@@ -1,5 +1,5 @@
 import re
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 import os
 
 class PIIRedactor:
